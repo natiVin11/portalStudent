@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>התקדמות סטודנט חדש | פורטל סטודנטים</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>📈 התקדמות לסטודנטים חדשים</h1></header>
+<nav id="main-nav">
+    <a href="index.html">🏠 ראשי</a>
+    <a href="modules.html">📖 לומדות</a>
+</nav>
+<main>
+    <section>
+        <h3>שלב 1: בדיקת סטטוס במערכת</h3>
+        <form id="progress-check-form">
+            <label for="tz-input">הזן תעודת זהות:</label>
+            <input type="text" id="tz-input" name="tz" required placeholder="123456789">
+            <button type="submit">בדיקה</button>
+        </form>
+    </section>
+
+    <section id="student-status">
+    </section>
+
+    <section id="full-registration-container" style="display:none;">
+        <h3>שלב 2: טופס קבלה מלא</h3>
+        <form id="full-registration-form">
+            <label for="full_name">שם מלא:</label><input type="text" id="full_name" name="full_name" required><br>
+            <label for="tz">תעודת זהות:</label><input type="text" name="tz" required placeholder="123456789"><br>
+            <label for="email">מייל:</label><input type="email" name="email" required><br>
+            <label for="phone">טלפון:</label><input type="tel" name="phone"><br>
+            <label for="security_q">שאלת אבטחה:</label><input type="text" name="security_q" required><br>
+            <label for="security_a">תשובה:</label><input type="text" name="security_a" required><br>
+            <button type="submit">שליחה לאישור מנהל</button>
+        </form>
+    </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

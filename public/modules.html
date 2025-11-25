@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>לומדות לפי צוות | פורטל סטודנטים</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .module-card {
+            border: 1px solid #ccc;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+        }
+        .module-card h3 { color: #007bff; }
+        .module-media { max-width: 100%; height: auto; border-radius: 4px; margin-top: 10px; }
+        .video-container { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; }
+        .video-container iframe, .video-container video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+    </style>
+</head>
+<body>
+<header><h1>📖 לומדות לפי צוות</h1></header>
+<nav id="main-nav">
+    <a href="index.html">🏠 ראשי</a>
+    <a href="issues.html">🛠️ תקלות נפוצות</a>
+</nav>
+<main>
+    <section>
+        <label for="team-select">בחר צוות:</label>
+        <select id="team-select">
+            <option value="מוקד">מוקד</option>
+            <option value="טכנאים">טכנאים</option>
+            <option value="סיסטם">סיסטם</option>
+            <option value="אפליקציה">אפליקציה</option>
+        </select>
+        <button onclick="loadModules()">טען לומדות</button>
+    </section>
+
+    <section>
+        <h2>לומדות הצוות: <span id="current-team-name"></span></h2>
+        <div id="modules-container">
+            <p>אנא בחר צוות כדי לטעון לומדות.</p>
+        </div>
+    </section>
+</main>
+<script src="app.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('team-select').value = 'מוקד'; // ברירת מחדל
+        loadModules();
+    });
+
+    async function loadModules() {
+        const team = document.getElementById('team-select').value;
+        const container = document.getElementById('modules-container');
+        document.getElementById('current-team-name').textContent = team;
+        container.innerHTML = 'טוען...';
+
+        try {
+            // שימוש ב-API שנוסף ב-server.js
+            const response = await fetch(`/api/modules?team=${team}`, {
+                // מדמה אימות
+                headers: { 'X-Student-Id': '1' }
+            });
+            const data = await response.json();
+
+            if (data.error || !response.ok) {
+                container.innerHTML = `<p style="color:red;">שגיאה בטעינת הלומדות: ${data.error || 'שגיאת שרת'}</p>`;
+                return;
+            }
+
+            if (data.modules.length === 0) {
+                container.innerHTML = `<p>לא נמצאו לומדות עבור צוות ${team}.</p>`;
+                return;
+            }
+
+            container.innerHTML = data.modules.map(module => {
+                let mediaHtml = '';
+                if (module.media_url) {
+                    if (module.content_type === 'video') {
+                        mediaHtml = `<div class="video-container"><iframe src="${module.media_url}" frameborder="0" allowfullscreen></iframe></div>`;
+                    } else if (module.content_type === 'image') {
+                        mediaHtml = `<img src="${module.media_url}" alt="${module.title}" class="module-media">`;
+                    }
+                }
+
+                return `
+                        <div class="module-card">
+                            <h3>${module.title}</h3>
+                            <p><strong>צוות:</strong> ${module.team}</p>
+                            ${mediaHtml}
+                        </div>
+                    `;
+            }).join('');
+
+        } catch (error) {
+            console.error('Fetch error:', error);
+            container.innerHTML = '<p style="color:red;">שגיאה בתקשורת עם השרת.</p>';
+        }
+    }
+</script>
+</body>
+</html>

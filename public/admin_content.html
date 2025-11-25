@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚙️ ניהול תוכן (מנהל)</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+</head>
+<body>
+<header><h1>⚙️ ניהול תוכן הפורטל</h1></header>
+<nav>
+    <a href="admin_dashboard.html">🏠 ראשי מנהל</a>
+    <a href="admin_tasks.html">👨‍🎓 ניהול משימות ואישורים</a>
+    <a href="#" onclick="logout(); return false;">🚪 יציאה</a>
+</nav>
+<main>
+    <section class="form-section">
+        <h3>העלאת לומדה חדשה (2)</h3>
+        <form id="upload-module-form">
+            <label for="module-team">צוות:</label>
+            <select id="module-team" name="team" required>
+            </select><br>
+            <label for="module-title">כותרת הלומדה:</label>
+            <input type="text" id="module-title" name="title" required><br>
+
+            <div class="upload-options">
+                <label>
+                    <input type="radio" name="upload_type" value="text" checked onclick="toggleModuleUpload('text')">
+                    כתיבה ידנית
+                </label>
+                <label>
+                    <input type="radio" name="upload_type" value="file" onclick="toggleModuleUpload('file')">
+                    העלאת קובץ (Word/PDF)
+                </label>
+            </div>
+
+            <div id="module-upload-text" class="upload-content">
+                <label for="module-text-content">תוכן הלומדה (טקסט חופשי):</label>
+                <textarea id="module-text-content" name="text_content" rows="6"></textarea>
+            </div>
+
+            <div id="module-upload-file" class="upload-content" style="display: none;">
+                <label for="module-file">בחר קובץ לומדה (DOCX, PDF):</label>
+                <input type="file" id="module-file" name="module_file" accept=".doc,.docx,.pdf">
+            </div>
+
+            <button type="submit">העלאת לומדה</button>
+            <p id="module-message" style="color: green; display: none; margin-top: 10px;"></p>
+        </form>
+    </section>
+
+    <section class="form-section">
+        <h3>העלאת תקלה נפוצה חדשה (3)</h3>
+        <form id="upload-issue-form">
+            <label for="issue-team">צוות:</label>
+            <select id="issue-team" name="team" required>
+            </select><br>
+            <label for="issue-title">כותרת התקלה:</label>
+            <input type="text" id="issue-title" name="title" required><br>
+            <label for="issue-solution">פתרון בכתב:</label>
+            <textarea id="issue-solution" name="solution_text" required rows="4"></textarea><br>
+            <label for="issue-media">קובץ מדיה (אופציונלי):</label>
+            <input type="file" id="issue-media" name="media_file" accept="video/*,image/*"><br>
+            <button type="submit">העלאת תקלה</button>
+            <p id="issue-message" style="color: green; display: none; margin-top: 10px;"></p>
+        </form>
+    </section>
+
+    <section class="form-section">
+        <h3>עדכון אחריות צוותים ומיקומים (6, 8)</h3>
+        <form id="update-team-info-form">
+            <label for="team-info-name">שם צוות:</label>
+            <select id="team-info-name" name="team_name" required>
+            </select><br>
+            <label for="team-info-resp">אחראים על (תיאור):</label>
+            <textarea id="team-info-resp" name="responsibilities" required rows="3"></textarea><br>
+            <label for="team-info-location">מיקום:</label>
+            <input type="text" id="team-info-location" name="location"><br>
+            <button type="submit">עדכן מידע צוות</button>
+            <p id="team-info-message" style="color: green; display: none; margin-top: 10px;"></p>
+        </form>
+    </section>
+</main>
+<script>
+    const TEAMS = ["מוקד", "טכנאים", "סיסטם", "אפליקציה"];
+    let userData;
+    // ⚠️ תיקון קריטי: הגדרת כתובת הבסיס של ה-API
+    const API_BASE = 'http://localhost:3000/api/admin';
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const storedData = localStorage.getItem('userData');
+        if (!storedData) {
+            alert('אין לך הרשאה לגשת לדף זה. נא להתחבר כמנהל.');
+            window.location.href = 'login.html';
+            return;
+        }
+
+        userData = JSON.parse(storedData);
+        if (!userData.is_admin && !userData.is_manager) {
+            alert('אין לך הרשאה לגשת לדף זה. נא להתחבר כמנהל.');
+            window.location.href = 'login.html';
+            return;
+        }
+
+        setupTeamSelects();
+
+        // **לוגיקה 2: קישור הטפסים לפונקציית שליחה**
+        // נקודות הקצה נשלחות כעת עם הקידומת /admin שהוגדרה ב-API_BASE
+        document.getElementById('upload-module-form').addEventListener('submit', (e) => handleAdminFormSubmit(e, '/modules', 'module-message'));
+        document.getElementById('upload-issue-form').addEventListener('submit', (e) => handleAdminFormSubmit(e, '/issues', 'issue-message'));
+        document.getElementById('update-team-info-form').addEventListener('submit', (e) => handleAdminFormSubmit(e, '/team-info', 'team-info-message'));
+    });
+
+    function toggleModuleUpload(type) {
+        document.getElementById('module-upload-text').style.display = type === 'text' ? 'block' : 'none';
+        document.getElementById('module-upload-file').style.display = type === 'file' ? 'block' : 'none';
+
+        // עדכון שדות נדרשים והשבתה/הפעלה
+        document.getElementById('module-text-content').required = type === 'text';
+        document.getElementById('module-file').required = type === 'file';
+
+        document.getElementById('module-text-content').disabled = type === 'file';
+        document.getElementById('module-file').disabled = type === 'text';
+    }
+
+    function setupTeamSelects() {
+        const selects = ['module-team', 'issue-team', 'team-info-name'].map(id => document.getElementById(id));
+
+        selects.forEach(select => {
+            select.innerHTML = '';
+            const teamsToDisplay = userData.is_admin ? TEAMS : [userData.team];
+
+            teamsToDisplay.forEach(team => {
+                select.add(new Option(team, team));
+            });
+            if (!userData.is_admin && userData.team) {
+                select.value = userData.team;
+            }
+        });
+
+        toggleModuleUpload('text');
+    }
+
+    function logout() {
+        localStorage.removeItem('userToken');
+        localStorage.removeItem('userData');
+        alert('התנתקת בהצלחה.');
+        window.location.href = 'login.html'; // ניתוב לעמוד ההתחברות
+    }
+
+    async function handleAdminFormSubmit(event, endpoint, messageId) {
+        event.preventDefault();
+        const form = event.target;
+        const messageElement = document.getElementById(messageId);
+        messageElement.style.display = 'none';
+
+        const formData = new FormData(form);
+        const token = localStorage.getItem('userToken');
+
+        // בדיקה אם הטופס מכיל קובץ שאינו ריק
+        const isFileUpload = (form.id === 'upload-module-form' && formData.get('upload_type') === 'file') ||
+            (form.id === 'upload-issue-form' && formData.get('media_file') && formData.get('media_file').size > 0);
+
+        let headers = {
+            'Authorization': `Bearer ${token}`
+        };
+        let body;
+
+        // שליחת נתוני המשתמש ככותרת מדומה (Mock Header)
+        const userDataString = localStorage.getItem('userData');
+        if (userDataString) {
+            headers['X-User-Data'] = encodeURIComponent(userDataString);
+        }
+
+        if (isFileUpload) {
+            body = formData;
+            // אין להגדיר Content-Type עבור FormData
+        } else {
+            headers['Content-Type'] = 'application/json';
+            const data = Object.fromEntries(formData.entries());
+            body = JSON.stringify(data);
+        }
+
+        try {
+            // ⚠️ תיקון: שימוש ב-API_BASE + endpoint
+            const response = await fetch(API_BASE + endpoint, {
+                method: 'POST',
+                // הסרת Content-Type מהכותרות אם משתמשים ב-FormData
+                headers: isFileUpload ? headers : headers,
+                body: body
+            });
+
+            let result;
+            try {
+                // נסה לקרוא כ-JSON
+                result = await response.json();
+            } catch (e) {
+                // אם קריאת JSON נכשלה, קרא כטקסט והשתמש בו כשגיאה
+                const responseText = await response.text();
+                result = { error: responseText || response.statusText || 'שגיאה בשרת (JSON לא תקין)' };
+            }
+
+            if (response.ok) {
+                messageElement.textContent = result.message || 'הפעולה בוצעה בהצלחה!';
+                messageElement.style.color = 'green';
+                messageElement.style.display = 'block';
+                form.reset();
+
+                // איפוס אפשרויות העלאת לומדה לאחר שליחה מוצלחת
+                if (form.id === 'upload-module-form') {
+                    // לחץ על כפתור הרדיו של "כתיבה ידנית"
+                    document.querySelector('#upload-module-form input[value="text"]').click();
+                }
+
+            } else {
+                // הצגת הודעת שגיאה מפורטת
+                const errorMessage = result.error || response.statusText || 'שגיאה בביצוע הפעולה.';
+                messageElement.textContent = `❌ שגיאה: ${errorMessage}`;
+                messageElement.style.color = 'red';
+                messageElement.style.display = 'block';
+                // רמז על שגיאת הרשאה
+                if (response.status === 403) {
+                    messageElement.textContent += " (הרשאת מנהל נדרשת לפעולה זו).";
+                }
+            }
+        } catch (error) {
+            console.error('Submission error:', error);
+            messageElement.textContent = 'שגיאת תקשורת עם השרת.';
+            messageElement.style.color = 'red';
+            messageElement.style.display = 'block';
+        }
+    }
+</script>
+</body>
+</html>

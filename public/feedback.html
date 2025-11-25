@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>📝 הערות והארות</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>📝 שליחת הערות והארות</h1></header>
+<nav><a href="index2.html">חזור לראשי</a></nav>
+<main>
+    <section>
+        <p>אנא רשום כאן כל הערה, הארה, הצעה לשיפור או דיווח על בעיה.</p>
+        <form id="feedback-form">
+            <label for="feedback_text">הערה/הארה:</label>
+            <textarea id="feedback_text" name="feedback_text" required rows="6"></textarea><br>
+            <button type="submit">שליחת משוב</button>
+        </form>
+        <p id="feedback-message" style="color: green; display: none;">המשוב שלך נשלח בהצלחה!</p>
+    </section>
+</main>
+<script src="app.js"></script>
+<script>
+    document.getElementById('feedback-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const feedback_text = document.getElementById('feedback_text').value;
+
+        try {
+            const response = await fetch('/api/feedback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Mock-Role': 'student' },
+                body: JSON.stringify({ feedback_text })
+            });
+
+            if (response.ok) {
+                document.getElementById('feedback-message').style.display = 'block';
+                document.getElementById('feedback-form').reset();
+            } else {
+                alert('שגיאה בשליחת המשוב.');
+            }
+        } catch (error) {
+            alert('שגיאת תקשורת עם השרת.');
+        }
+    });
+</script>
+</body>
+</html>

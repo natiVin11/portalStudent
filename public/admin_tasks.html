@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>👨‍🎓 ניהול סטודנטים (מנהל)</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>👨‍🎓 ניהול סטודנטים</h1></header>
+<nav>
+    <a href="admin_dashboard.html">🏠 ראשי מנהל</a>
+    <a href="admin_content.html">📝 ניהול תוכן</a>
+    <a href="index.html" onclick="logout()">🚪 יציאה</a>
+</nav>
+<main>
+    <section class="form-section">
+        <h3>הקצאת משימה לסטודנט (10)</h3>
+        <form id="assign-task-form">
+            <label for="assign-task-description">תיאור המשימה:</label>
+            <textarea id="assign-task-description" name="description" required rows="3"></textarea><br>
+            <button type="submit">הקצאת משימה</button>
+            <p id="assign-task-message" style="color: green; display: none; margin-top: 10px;"></p>
+        </form>
+    </section>
+
+    <section class="form-section">
+        <h3>אישור סטודנטים חדשים (5)</h3>
+        <div id="pending-students-list">
+            <p>טוען בקשות לאישור...</p>
+        </div>
+        <p id="approve-student-message" style="color: green; display: none; margin-top: 10px;"></p>
+    </section>
+
+    <section class="form-section">
+        <h3>עדכון מספרי טלפון למחלקות (9)</h3>
+        <form id="add-contact-form">
+            <label for="contact-department">שם מחלקה:</label>
+            <input type="text" id="contact-department" name="department" required><br>
+            <label for="contact-phone">מספר טלפון:</label>
+            <input type="tel" id="contact-phone" name="phone_number" required><br>
+            <button type="submit">הוסף/עדכן מספר</button>
+            <p id="add-contact-message" style="color: green; display: none; margin-top: 10px;"></p>
+        </form>
+    </section>
+</main>
+<script>
+    // בדיקה בסיסית של הרשאת מנהל
+    document.addEventListener('DOMContentLoaded', () => {
+        const userData = JSON.parse(localStorage.getItem('userData'));
+        if (!userData || (!userData.is_admin && !userData.is_manager)) {
+            alert('אין לך הרשאה לגשת לדף זה. נא להתחבר כמנהל.');
+            window.location.href = 'login.html';
+        } else {
+            loadPendingStudents();
+        }
+    });
+
+    function logout() {
+        localStorage.removeItem('userToken');
+        localStorage.removeItem('userData');
+        alert('התנתקת בהצלחה.');
+        window.location.href = 'login.html';
+    }
+
+    // --- לוגיקה לאישור סטודנטים ---
+    async function loadPendingStudents() {
+        const listContainer = document.getElementById('pending-students-list');
+        listContainer.innerHTML = '<p>טוען...</p>';
+        try {
+            const response = await fetch('/api/admin/pending-students', {
+                headers: {
+                    'X-Mock-Role': 'admin',
+                    'Authorization': `Bearer ${localStorage.getItem('userToken')}`
+                }
+            });
+            const data = await response.json();
+
+            if (response.ok && data.pendingStudents.length > 0) {
+                listContainer.innerHTML = '<h4>סטודנטים הממתינים לאישור:</h4><ul>' +
+                    data.pendingStudents.map(student => `
+                            <li>
+                                ${student.full_name} (ת.ז: ${student.tz}, מייל: ${student.email})
+                                <button onclick="approveStudent(${student.id})">אשר</button>
+                            </li>
+                        `).join('') + '</ul>';
+            } else {
+                listContainer.innerHTML = '<p>אין סטודנטים חדשים הממתינים לאישור.</p>';
+            }
+        } catch (error) {
+            console.error('Error loading pending students:', error);
+            listContainer.innerHTML = '<p style="color:red;">שגיאה בטעינת בקשות.</p>';
+        }
+    }
+
+    async function approveStudent(studentId) {
+        const messageElement = document.getElementById('approve-student-message');
+        messageElement.style.display = 'none';
+        try {
+            const response = await fetch(`/api/admin/approve-student/${studentId}`, {
+                method: 'POST',
+                headers: {
+                    'X-Mock-Role': 'admin',
+                    'Authorization': `Bearer ${localStorage.getItem('userToken')}`
+                }
+            });
+            const result = await response.json();
+            if (response.ok) {
+                messageElement.textContent = result.message;
+                messageElement.style.color = 'green';
+                messageElement.style.display = 'block';
+                loadPendingStudents(); // טען מחדש את הרשימה
+            } else {
+                messageElement.textContent = result.error || 'שגיאה באישור הסטודנט.';
+                messageElement.style.color = 'red';
+                messageElement.style.display = 'block';
+            }
+        } catch (error) {
+            console.error('Error approving student:', error);
+            messageElement.textContent = 'שגיאת תקשורת עם השרת.';
+            messageElement.style.color = 'red';
+            messageElement.style.display = 'block';
+        }
+    }
+
+    // --- לוגיקה לשליחת טפסי אדמין (הקצאת משימה, עדכון פרטי קשר) ---
+    async function handleAdminFormSubmit(event, endpoint, successMessageId) {
+        event.preventDefault();
+        const form = event.target;
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+        const messageElement = document.getElementById(successMessageId);
+        messageElement.style.display = 'none';
+
+        try {
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Mock-Role': 'admin', // מדמה שמשתמש מחובר כמנהל
+                    'Authorization': `Bearer ${localStorage.getItem('userToken')}`
+                },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                messageElement.textContent = result.message || 'הפעולה בוצעה בהצלחה!';
+                messageElement.style.color = 'green';
+                messageElement.style.display = 'block';
+                form.reset();
+            } else {
+                messageElement.textContent = result.error || 'שגיאה בביצוע הפעולה.';
+                messageElement.style.color = 'red';
+                messageElement.style.display = 'block';
+            }
+        } catch (error) {
+            console.error('Submission error:', error);
+            messageElement.textContent = 'שגיאת תקשורת עם השרת.';
+            messageElement.style.color = 'red';
+            messageElement.style.display = 'block';
+        }
+    }
+
+    document.getElementById('assign-task-form').addEventListener('submit', (e) => handleAdminFormSubmit(e, '/api/admin/assign-task', 'assign-task-message'));
+    document.getElementById('add-contact-form').addEventListener('submit', (e) => handleAdminFormSubmit(e, '/api/admin/contacts', 'add-contact-message'));
+</script>
+</body>
+</html>

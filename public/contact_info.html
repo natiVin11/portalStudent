@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>📞 מספרי טלפון של מחלקות</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>📞 מספרי טלפון של מחלקות</h1></header>
+<nav><a href="index2.html">חזור לראשי</a></nav>
+<main>
+    <section id="contact-list">
+        <p>טוען מספרי טלפון...</p>
+    </section>
+</main>
+<script src="app.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        const listContainer = document.getElementById('contact-list');
+        try {
+            const response = await fetch('/api/contacts');
+            const data = await response.json();
+
+            if (data.contacts && data.contacts.length > 0) {
+                listContainer.innerHTML = '<ul>' + data.contacts.map(contact =>
+                    `<li><strong>${contact.department}:</strong> <a href="tel:${contact.phone_number}">${contact.phone_number}</a></li>`
+                ).join('') + '</ul>';
+            } else {
+                listContainer.innerHTML = '<p>לא נמצאו מספרי טלפון במערכת.</p>';
+            }
+        } catch (error) {
+            listContainer.innerHTML = '<p style="color:red;">שגיאה בטעינת הנתונים.</p>';
+        }
+    });
+</script>
+</body>
+</html>

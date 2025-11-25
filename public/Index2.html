@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>🏠 עמוד ראשי | פורטל סטודנטים</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>ברוך הבא לפורטל הסטודנטים</h1></header>
+<nav id="main-nav">
+    <a href="index2.html">🏠 ראשי</a>
+    <a href="modules.html">📖 לומדות</a>
+    <a href="issues.html">🛠️ תקלות נפוצות</a>
+    <a href="progress.html">📈 התקדמות</a>
+    <a href="password.html">🔒 סיסמא זמנית (4)</a>
+    <a href="feedback.html">📝 הערות והארות (7)</a>
+    <a href="contact_info.html">📞 מספרי טלפון (9)</a>
+    <a href="admin_tasks.html" style="background-color: #dc3545;">⚙️ ניהול משימות (אדמין)</a>
+</nav>
+<main>
+    <section id="announcements-section">
+        <h2>📢 הודעות חדשות (1)</h2>
+        <ul id="announcements-list"><li>טוען הודעות...</li></ul>
+    </section>
+
+    <section id="tasks-section">
+        <h2>✅ משימות שצריך לעשות (1, 10)</h2>
+        <ul id="tasks-list"><li>טוען משימות...</li></ul>
+    </section>
+
+    <section id="info-section">
+        <h2>📞 מי כונן & מיקומים ואחריות (1, 6, 8, 9)</h2>
+        <div id="on-call-details"></div>
+        <h3>אחריות צוותים ומיקומים:</h3>
+        <div id="team-info-list"></div>
+    </section>
+</main>
+<script src="app.js"></script>
+<script>
+    // לוגיקה ייעודית לעמוד ראשי בתוך app.js
+    document.addEventListener('DOMContentLoaded', loadDashboardData);
+</script>
+</body>
+</html>

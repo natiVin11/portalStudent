@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>כניסה לפורטל | מערכת מוסדית</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* CSS ייחודי להצבת תיבת הכניסה במרכז */
+        body.login-page {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body class="login-page">
+<main>
+    <h1>כניסה לפורטל</h1>
+    <form id="login-form">
+
+        <label for="username">**שם משתמש**:</label>
+        <input type="text" id="username" name="username" required
+               placeholder="דוגמה: student_manager"><br>
+
+        <label for="password">סיסמה:</label>
+        <input type="password" id="password" name="password" required placeholder="123456"><br>
+
+        <button type="submit">התחברות</button>
+    </form>
+
+    <p id="error-message" style="color: var(--color-warning); text-align: center; margin-top: 15px; display: none;"></p>
+
+    <p id="new-student-link">
+        <a href="new_student_signup.html">
+            **סטודנט חדש? הירשם כאן.**
+        </a>
+    </p>
+</main>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const form = document.getElementById('login-form');
+        const errorMessage = document.getElementById('error-message');
+
+        // בדיקה אם המשתמש כבר מחובר (ניתוב מיידי אם כן)
+        const storedUserData = localStorage.getItem('userData');
+        if (storedUserData) {
+            const userData = JSON.parse(storedUserData);
+            if (userData.is_manager || userData.is_admin) {
+                window.location.href = 'admin_dashboard.html';
+            } else {
+                window.location.href = 'index2.html';
+            }
+            return;
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorMessage.style.display = 'none';
+
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // שמירת פרטי המשתמש והאסימון ב-LocalStorage
+                    localStorage.setItem('userToken', data.token);
+                    localStorage.setItem('userData', JSON.stringify(data.user));
+
+                    alert(`ברוך הבא, ${data.user.name}!`);
+
+                    // ניתוב לאחר התחברות
+                    if (data.user.is_manager || data.user.is_admin) {
+                        window.location.href = 'admin_dashboard.html';
+                    } else {
+                        window.location.href = 'index2.html';
+                    }
+                } else {
+                    errorMessage.textContent = data.message || 'שגיאה בהתחברות. נסה שוב.';
+                    errorMessage.style.display = 'block';
+                }
+            } catch (error) {
+                errorMessage.textContent = 'שגיאת תקשורת עם השרת.';
+                errorMessage.style.display = 'block';
+            }
+        });
+    });
+</script>
+</body>
+</html>

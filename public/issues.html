@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>תקלות נפוצות | פורטל סטודנטים</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .issue-card { border: 1px solid #ddd; margin-bottom: 20px; padding: 15px; border-radius: 8px; }
+        .issue-media { max-width: 100%; height: auto; margin-top: 10px; }
+    </style>
+</head>
+<body>
+<header><h1>🛠️ תקלות נפוצות ופתרונות</h1></header>
+<nav id="main-nav">
+    <a href="index2.html">🏠 ראשי</a>
+    <a href="modules.html">📖 לומדות</a>
+</nav>
+<main>
+    <section>
+        <h2>העלאת תקלה חדשה</h2>
+        <form id="new-issue-form">
+            <label for="issue-title">כותרת:</label><input type="text" id="issue-title" name="title" required><br>
+            <label for="issue-solution">פתרון (בכתב):</label><textarea id="issue-solution" name="solution_text" required></textarea><br>
+            <label for="issue-team">צוות רלוונטי:</label>
+            <select id="issue-team" name="team" required>
+                <option value="מוקד">מוקד</option><option value="טכנאים">טכנאים</option>
+                <option value="סיסטם">סיסטם</option><option value="אפליקציה">אפליקציה</option>
+            </select><br>
+            <label for="issue-media-url">קישור למדיה (תמונה/וידאו):</label><input type="url" id="issue-media-url" name="media_url"><br>
+            <button type="submit">העלאת תקלה ופתרון</button>
+        </form>
+    </section>
+
+    <hr>
+
+    <section>
+        <h2>רשימת תקלות נפוצות</h2>
+        <div id="issues-list">
+            <p>טוען תקלות...</p>
+        </div>
+    </section>
+</main>
+<script src="app.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        loadCommonIssues();
+        document.getElementById('new-issue-form').addEventListener('submit', handleNewIssueSubmit);
+    });
+
+    async function loadCommonIssues() {
+        const listContainer = document.getElementById('issues-list');
+        listContainer.innerHTML = 'טוען...';
+
+        try {
+            const response = await fetch('/api/issues');
+            const data = await response.json();
+
+            if (data.error || !response.ok) {
+                listContainer.innerHTML = `<p style="color:red;">שגיאה בטעינת התקלות.</p>`;
+                return;
+            }
+
+            if (data.issues.length === 0) {
+                listContainer.innerHTML = `<p>אין תקלות נפוצות במערכת כרגע.</p>`;
+                return;
+            }
+
+            listContainer.innerHTML = data.issues.map(issue => {
+                const mediaHtml = issue.media_url ? `<img src="${issue.media_url}" alt="מדיה לתקלה" class="issue-media">` : '';
+                return `
+                        <div class="issue-card">
+                            <h3>[${issue.team}] ${issue.title}</h3>
+                            <p><strong>פתרון:</strong> ${issue.solution_text}</p>
+                            ${mediaHtml}
+                        </div>
+                    `;
+            }).join('');
+
+        } catch (error) {
+            console.error('Fetch error:', error);
+            listContainer.innerHTML = '<p style="color:red;">שגיאה בתקשורת עם השרת.</p>';
+        }
+    }
+
+    async function handleNewIssueSubmit(e) {
+        e.preventDefault();
+        const form = e.target;
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+
+        try {
+            const response = await fetch('/api/issues', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    // מדמה סטודנט שמעלה את התקלה
+                    'X-Student-Id': '1'
+                },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                alert('התקלה והפתרון הועלו בהצלחה!');
+                form.reset();
+                loadCommonIssues(); // טעינה מחדש של הרשימה
+            } else {
+                alert(`שגיאה בהעלאת התקלה: ${result.error || 'נסה שוב.'}`);
+            }
+        } catch (error) {
+            console.error('Submission error:', error);
+            alert('שגיאה כללית בשליחת הטופס.');
+        }
+    }
+</script>
+</body>
+</html>

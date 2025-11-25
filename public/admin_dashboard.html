@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ פאנל מנהל | פורטל סטודנטים</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>⚡ פאנל מנהל מערכת</h1></header>
+<nav>
+    <a href="admin_dashboard.html">🏠 ראשי מנהל</a>
+    <a href="admin_content.html">📝 ניהול תוכן (לומדות, תקלות, אחריות)</a>
+    <a href="admin_tasks.html">👨‍🎓 ניהול סטודנטים (משימות, אישורים, קשר)</a>
+    <a href="index.html" onclick="logout()">🚪 יציאה</a>
+</nav>
+<main>
+    <section class="admin-card">
+        <h2>ברוך הבא, מנהל!</h2>
+        <p>מכאן תוכל לנהל את תוכן הפורטל ואת הסטודנטים.</p>
+    </section>
+
+    <section class="admin-card">
+        <h3>ניהול תוכן הפורטל</h3>
+        <p>העלאת לומדות, עדכון תקלות נפוצות והגדרת אחריות צוותים.</p>
+        <a href="admin_content.html">לניהול תוכן</a>
+    </section>
+
+    <section class="admin-card">
+        <h3>ניהול סטודנטים</h3>
+        <p>הקצאת משימות, אישור סטודנטים חדשים ועדכון פרטי התקשרות.</p>
+        <a href="admin_tasks.html">לניהול סטודנטים</a>
+    </section>
+</main>
+<script>
+    function logout() {
+        localStorage.removeItem('userToken');
+        localStorage.removeItem('userData');
+        alert('התנתקת בהצלחה.');
+        window.location.href = 'login.html';
+    }
+
+    // בדיקה בסיסית של הרשאת מנהל בעת טעינת העמוד
+    document.addEventListener('DOMContentLoaded', () => {
+        const userData = JSON.parse(localStorage.getItem('userData'));
+        if (!userData || (!userData.is_admin && !userData.is_manager)) {
+            alert('אין לך הרשאה לגשת לדף זה. נא להתחבר כמנהל.');
+            window.location.href = 'login.html';
+        }
+    });
+</script>
+</body>
+</html>
